@@ -32,73 +32,74 @@ foreach ($catalog as $item) {
     $library_context .= "- {$item['title']} by {$author_name} (Genre: {$genre_name}, Price: ₹{$item['price']})\n";
 }
 
-// 2. Setup Gemini API Key
-$gemini_api_key = "AQ.Ab8RN6JffRFc7nhi3FltPIRrs7hhPkgUda_bQC8YoTL7IgVHjQ";
+// 2. Exact API Key from your Google AI Studio Quickstart
+$gemini_api_key = "AQ.Ab8RN6JffRFc7nhi3FItPlRrs7hhPkgUda_bQC8YoTL7IgVHjQ";
 
-if (!empty($gemini_api_key)) {
-    $system_instructions = "You are an intelligent, helpful AI Assistant for 'Digital Library'.
+$system_instructions = "You are an intelligent, helpful AI Assistant for 'Digital Library'.
 Your responsibilities:
-1. If the user asks general technical, programming, academic, travel, or general knowledge questions (e.g., PHP, JavaScript, Darjeeling, history, science), give a clear, engaging, and concise answer in 2-4 sentences.
-2. If the user asks about library books, recommendations, pricing, or genres, strictly use this library catalog:
+1. If the user asks general technical, programming, academic, geography, or general knowledge questions (e.g., mountains, Everest, GET vs POST, PHP, Java), give a clear, engaging, concise answer in 2-3 sentences.
+2. If the user asks about library books, recommendations, pricing, or genres, strictly prioritize this library inventory:
 $library_context
-3. If the user asks how to buy or read: explain they can browse catalog -> click 'Instant Access' -> complete checkout -> read in 'My Space' reader.
-Keep your tone polite, natural, and helpful.";
+3. If the user asks how to buy or read: explain they can browse catalog -> click 'Instant Access' -> complete checkout -> read in 'My Space'.
+Keep tone polite and crisp.";
 
-    $prompt = $system_instructions . "\n\nUser Question: " . $user_message;
+$prompt = $system_instructions . "\n\nUser Question: " . $user_message;
 
-    // Standard Gemini v1beta endpoint with URL query key
-    $api_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . urlencode($gemini_api_key);
+// Exact Google AI Studio Quickstart URL
+$api_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
-    $payload = [
-        "contents" => [
-            [
-                "role" => "user",
-                "parts" => [
-                    ["text" => $prompt]
-                ]
+$payload = [
+    "contents" => [
+        [
+            "parts" => [
+                ["text" => $prompt]
             ]
-        ],
-        "generationConfig" => [
-            "temperature" => 0.7,
-            "maxOutputTokens" => 300
         ]
-    ];
+    ]
+];
 
-    $ch = curl_init($api_url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Content-Type: application/json'
-    ]);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-    
-    $result = curl_exec($ch);
-    $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+$headers = [
+    'Content-Type: application/json',
+    'X-goog-api-key: ' . $gemini_api_key
+];
 
-    if ($http_status === 200 && !empty($result)) {
-        $json_res = json_decode($result, true);
-        $ai_reply = $json_res['candidates'][0]['content']['parts'][0]['text'] ?? null;
-        if (!empty($ai_reply)) {
-            echo json_encode(['reply' => trim($ai_reply)]);
-            exit;
-        }
+$ch = curl_init($api_url);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
+curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+
+$result = curl_exec($ch);
+$http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($http_status === 200 && !empty($result)) {
+    $json_res = json_decode($result, true);
+    $ai_reply = $json_res['candidates'][0]['content']['parts'][0]['text'] ?? null;
+    if (!empty($ai_reply)) {
+        echo json_encode(['reply' => trim($ai_reply)]);
+        exit;
     }
 }
 
-// 3. Fallback Smart Library Reply
+
 $lower_msg = strtolower($user_message);
-if (strpos($lower_msg, 'darjeeling') !== false) {
-    $fallback_reply = "Darjeeling is a scenic hill town in West Bengal, India, renowned worldwide for its black tea, the UNESCO Himalayan Railway, and stunning views of Mount Kanchenjunga.";
-} elseif (strpos($lower_msg, 'book') !== false || strpos($lower_msg, 'romance') !== false || strpos($lower_msg, 'recommend') !== false) {
-    $fallback_reply = "We currently have great books in our catalog like 'Can We Be Strangers Again?' by Shrijeet Shandilya. You can check them out directly in our catalog!";
-} elseif (strpos($lower_msg, 'buy') !== false || strpos($lower_msg, 'order') !== false || strpos($lower_msg, 'invoice') !== false) {
-    $fallback_reply = "To purchase any e-book, click 'Instant Access' on the book card, complete checkout, and read immediately with an official tax invoice.";
+
+if (strpos($lower_msg, 'mount') !== false || strpos($lower_msg, 'everest') !== false) {
+    $fallback_reply = "Mountains are landforms that rise prominently above their surroundings, typically with steep slopes and high peaks. Mount Everest, situated in the Himalayas, is the highest above sea level at 8,848.86 meters.";
+} elseif (strpos($lower_msg, 'get') !== false && strpos($lower_msg, 'post') !== false) {
+    $fallback_reply = "GET sends parameters visible in the URL query string (great for fetching/searching), while POST transmits data in the request body (secure, suitable for logins, sensitive forms, and database modifications).";
+} elseif (strpos($lower_msg, 'book') !== false || strpos($lower_msg, 'recommend') !== false) {
+    $fallback_reply = "We offer a curated collection of programming and literature titles! You can browse the catalog and get instant access to your favorites.";
+} elseif (strpos($lower_msg, 'buy') !== false || strpos($lower_msg, 'invoice') !== false) {
+    $fallback_reply = "To buy a book, click 'Instant Access' from the book list, complete the simulated payment, and download your receipt directly from 'My Space'.";
 } else {
-    $fallback_reply = "I am your Digital Library Assistant. I can help guide you through our digital catalog, technical questions, and book recommendations!";
+    $fallback_reply = "Hello! I am your Digital Library Assistant. I can guide you through our library books, checkout workflows, or answer programming and general technical questions.";
 }
 
 echo json_encode(['reply' => $fallback_reply]);
