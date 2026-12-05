@@ -186,18 +186,15 @@ $inv_number = "INV-" . str_pad($invoice['order_id'], 5, '0', STR_PAD_LEFT);
                 </p>
             </div>
             <div class="col-5">
-                <div class="signature-section">
+                <div class="signature-section" style="display: flex; flex-direction: column; align-items: center !important; text-align: center !important;">
                     <span class="crypto-badge">✔ CRYPTOGRAPHICALLY VERIFIED</span>
                     
-                    <div style="height: 55px; margin-bottom: 2px;">
-                        <svg width="150" height="50" viewBox="0 0 200 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M15 42C35 15 50 8 70 28C85 45 95 10 120 22C140 32 165 18 185 30" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M40 48C70 45 130 46 175 42" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round"/>
-                        </svg>
+                    <div style="height: 70px; margin: 6px 0 4px 0; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                        <img src="../assets/signature.png" alt="Diva Sinha Signature" style="max-height: 75px; width: auto; object-fit: contain; mix-blend-mode: multiply; filter: contrast(1.15) brightness(1.08); transform: scale(1.25); transform-origin: center;">
                     </div>
 
-                    <div class="fw-bold text-dark" style="font-size: 0.85rem;">Authorized Signatory</div>
-                    <small class="text-secondary" style="font-size: 0.72rem;">Digital Library Billing Desk</small>
+                    <div class="fw-bold text-dark" style="font-size: 0.85rem;">Diva Sinha</div>
+                    <small class="text-secondary" style="font-size: 0.72rem;">Authorized Signatory • Digital Library Billing Desk</small>
                 </div>
             </div>
         </div>

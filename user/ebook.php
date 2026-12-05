@@ -9,7 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = (int)$_SESSION['user_id'];
 
-// Fully Dynamic Native PDF Page Detector (Works for any uploaded book)
+// Fully Dynamic Native PDF Page Detector
 function detectPdfTotalPages($filepath) {
     if (!file_exists($filepath) || !is_readable($filepath)) {
         return 100;
@@ -20,17 +20,12 @@ function detectPdfTotalPages($filepath) {
         return 100;
     }
 
-    // 1. Direct match for root /Pages tree Count (Accurate viewer count)
     if (preg_match('/\/Type\s*\/Pages[^>]*?\/Count\s+(\d+)/s', $content, $m)) {
         return (int)$m[1];
     }
-
-    // 2. Fallback to /Count attribute
     if (preg_match_all('/\/Count\s+(\d+)/', $content, $m)) {
         return (int)max($m[1]);
     }
-
-    // 3. Fallback to /Page object dictionary count
     if (preg_match_all("/\/Type\s*\/Page\b(?!\s*s)/", $content, $m)) {
         return count($m[0]);
     }
@@ -38,7 +33,7 @@ function detectPdfTotalPages($filepath) {
     return 100;
 }
 
-// Fetch purchased titles along with real saved bookmark progress
+// Fetch purchased titles along with order_id and saved reading progress
 $shelf_stmt = $pdo->prepare("
     SELECT 
         b.id,
@@ -47,6 +42,7 @@ $shelf_stmt = $pdo->prepare("
         b.file_path,
         g.name AS genre_name, 
         a.name AS author_name,
+        o.id AS order_id,
         COALESCE(rp.current_page, 1) AS current_page
     FROM orders o
     JOIN books b ON o.book_id = b.id
@@ -103,10 +99,9 @@ $purchased_books = $shelf_stmt->fetchAll();
     </div>
 
     <?php if (!empty($purchased_books)): ?>
-        <div class="row g-4">
+        <div class="row g-4 align-items-stretch">
             <?php foreach ($purchased_books as $book): ?>
                 <?php
-                    // Dynamic Path Resolution for both existing and newly added books
                     $filename = basename(trim($book['file_path'] ?? ''));
                     $pdf_disk_path = __DIR__ . '/../books/' . $filename;
 
@@ -128,40 +123,47 @@ $purchased_books = $shelf_stmt->fetchAll();
                     $curr_pg = (int)($book['current_page'] ?? 1);
                     $percent = min(100, max(1, round(($curr_pg / $total_pg) * 100)));
                 ?>
-                <div class="col-md-6 col-lg-5">
-                    <div class="p-4 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(168, 85, 247, 0.2); backdrop-filter: blur(10px);">
-                        <div class="d-flex gap-3 align-items-center mb-3">
-                            <div class="rounded-3 d-flex flex-column align-items-center justify-content-center text-center p-3 text-white fw-bold shadow-sm" style="width: 85px; height: 105px; background: linear-gradient(135deg, #38bdf8, #818cf8); font-size: 0.75rem;">
-                                <span class="badge bg-dark mb-2" style="font-size: 0.6rem;">E-BOOK</span>
-                                📖
-                                <small class="mt-1" style="font-size: 0.65rem;"><?= htmlspecialchars($book['genre_name'] ?? 'Book') ?></small>
+                <div class="col-12 col-md-6 col-lg-6 d-flex">
+                    <div class="p-4 rounded-4 w-100 d-flex flex-column justify-content-between" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(168, 85, 247, 0.2); backdrop-filter: blur(10px);">
+                        
+                        <!-- Top Info Area -->
+                        <div>
+                            <div class="d-flex gap-3 align-items-start mb-3">
+                                <div class="rounded-3 d-flex flex-column align-items-center justify-content-center text-center p-2 text-white fw-bold shadow-sm flex-shrink-0" style="width: 85px; height: 110px; background: linear-gradient(135deg, #38bdf8, #818cf8); font-size: 0.75rem;">
+                                    <span class="badge bg-dark mb-1" style="font-size: 0.6rem;">E-BOOK</span>
+                                    📖
+                                    <small class="mt-1 text-truncate w-100" style="font-size: 0.65rem;"><?= htmlspecialchars($book['genre_name'] ?? 'Book') ?></small>
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden">
+                                    <span class="badge bg-info bg-opacity-25 text-info mb-1"><?= htmlspecialchars($book['genre_name'] ?? 'General') ?></span>
+                                    <h5 class="fw-bold text-white mb-1" style="min-height: 48px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" title="<?= htmlspecialchars($book['title']) ?>">
+                                        <?= htmlspecialchars($book['title']) ?>
+                                    </h5>
+                                    <small class="text-white-50 d-block mb-1 text-truncate">By <?= htmlspecialchars($book['author_name'] ?? 'Renowned Author') ?></small>
+                                    <span class="badge bg-success bg-opacity-25 text-success">✓ Active License</span>
+                                </div>
                             </div>
-                            <div class="flex-grow-1">
-                                <span class="badge bg-info bg-opacity-25 text-info mb-1"><?= htmlspecialchars($book['genre_name'] ?? 'General') ?></span>
-                                <h5 class="fw-bold text-white mb-1"><?= htmlspecialchars($book['title']) ?></h5>
-                                <small class="text-white-50 d-block mb-1">By <?= htmlspecialchars($book['author_name'] ?? 'Renowned Author') ?></small>
-                                <span class="badge bg-success bg-opacity-25 text-success">✓ Active License</span>
+
+                            <!-- Progress Indicator -->
+                            <div class="d-flex justify-content-between text-white-50 small mb-1">
+                                <span>Reading Progress</span>
+                                <span class="text-warning fw-bold"><?= $percent ?>% (Pg <?= $curr_pg ?>/<?= $total_pg ?>)</span>
+                            </div>
+                            <div class="progress mb-4" style="height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 4px;">
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: <?= $percent ?>%; border-radius: 4px;"></div>
                             </div>
                         </div>
 
-                        <!-- Real Dynamic Sync Progress -->
-                        <div class="d-flex justify-content-between text-white-50 small mb-1">
-                            <span>Reading Progress</span>
-                            <span class="text-warning fw-bold"><?= $percent ?>% (Pg <?= $curr_pg ?>/<?= $total_pg ?>)</span>
-                        </div>
-                        <div class="progress mb-3" style="height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 4px;">
-                            <div class="progress-bar bg-primary" role="progressbar" style="width: <?= $percent ?>%; border-radius: 4px;"></div>
-                        </div>
-
-                        <!-- Actions -->
-                        <div class="d-flex gap-2">
+                        <!-- Bottom Buttons Area (Pinned to Bottom) -->
+                        <div class="d-flex gap-2 pt-2">
                             <a href="reader.php?book_id=<?= $book['id'] ?>" class="btn btn-primary-glow btn-sm px-3">
                                 📖 Continue Reading
                             </a>
-                            <a href="receipt.php?book_id=<?= $book['id'] ?>" class="btn btn-glass btn-sm px-3">
+                            <a href="invoice.php?order_id=<?= $book['order_id'] ?>&book_id=<?= $book['id'] ?>" target="_blank" class="btn btn-glass btn-sm px-3">
                                 📄 Invoice
                             </a>
                         </div>
+
                     </div>
                 </div>
             <?php endforeach; ?>

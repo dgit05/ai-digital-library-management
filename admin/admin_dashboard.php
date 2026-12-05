@@ -695,4 +695,102 @@ function handleFileSelect(input) {
 }
 </script>
 </body>
+<!-- Temporary Firework Celebration Effect (Auto-disables after Nov 12, 2026) -->
+<script>
+(function () {
+    // এই তারিখের পর ইফেক্টটি অটোমেটিক বন্ধ হয়ে যাবে (YYYY-MM-DD)
+    const expiryDate = new Date('2026-11-12T23:59:59');
+    if (new Date() > expiryDate) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.style.position = 'fixed';
+    canvas.style.top = '0';
+    canvas.style.left = '0';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = '9999';
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    });
+
+    const colors = ['#a855f7', '#38bdf8', '#facc15', '#f472b6', '#34d399', '#fb7185'];
+    let particles = [];
+    let isRunning = true;
+
+    function createFirework(x, y) {
+        const count = 45;
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count;
+            const speed = Math.random() * 5 + 2;
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                alpha: 1,
+                decay: Math.random() * 0.015 + 0.012,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 2.5 + 1.5
+            });
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.06; // gravity
+            p.alpha -= p.decay;
+
+            if (p.alpha <= 0) {
+                particles.splice(i, 1);
+                continue;
+            }
+
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        if (isRunning || particles.length > 0) {
+            requestAnimationFrame(animate);
+        } else {
+            canvas.remove();
+        }
+    }
+
+    
+    const launchInterval = setInterval(() => {
+        if (!isRunning) return;
+        const rx = Math.random() * (width * 0.7) + width * 0.15;
+        const ry = Math.random() * (height * 0.45) + height * 0.1;
+        createFirework(rx, ry);
+    }, 500);
+
+    
+    createFirework(width * 0.3, height * 0.3);
+    createFirework(width * 0.7, height * 0.25);
+    animate();
+
+    
+    setTimeout(() => {
+        isRunning = false;
+        clearInterval(launchInterval);
+    }, 5000);
+})();
+</script>
 </html>

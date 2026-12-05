@@ -1,27 +1,31 @@
 <?php
 session_start();
 
-// 1. Unset all session variables
-$_SESSION = array();
 
-// 2. Destroy session cookie if set
+$role = strtolower(trim($_SESSION['user_role'] ?? 'user'));
+$is_admin = in_array($role, ['admin', 'super_admin']);
+
+
+$_SESSION = [];
 if (ini_get("session.use_cookies")) {
     $params = session_get_cookie_params();
     setcookie(
-        session_name(), 
-        '', 
+        session_name(),
+        '',
         time() - 42000,
-        $params["path"], 
+        $params["path"],
         $params["domain"],
-        $params["secure"], 
+        $params["secure"],
         $params["httponly"]
     );
 }
-
-// 3. Destroy session storage
 session_destroy();
 
-// 4. Redirect straight to Login Page (ba Register Page)
-header("Location: login.php");
+
+if ($is_admin) {
+    header("Location: login.php?role=admin");
+} else {
+    header("Location: login.php");
+}
 exit;
 ?>
